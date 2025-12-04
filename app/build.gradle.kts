@@ -19,7 +19,9 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // Habilitar ofuscación y optimización de código para seguridad
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
@@ -55,5 +57,8 @@ dependencies {
 
     // Glide para cargar imágenes
     implementation("com.github.bumptech.glide:glide:4.16.0")
+
+    // Tink - Librería de criptografía de Google para cifrado E2E
+    implementation("com.google.crypto.tink:tink-android:1.10.0")
 
 }

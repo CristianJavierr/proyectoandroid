@@ -35,7 +35,9 @@ public class MyFirebaseMessagingService extends FirebaseMessagingService {
     @Override
     public void onNewToken(@NonNull String token) {
         super.onNewToken(token);
-        Log.d(TAG, "Nuevo FCM token: " + token);
+        
+
+        // Log.d(TAG, "Nuevo FCM token: " + token);
         
         // Guardar el token en Firestore
         saveFCMTokenToFirestore(token);

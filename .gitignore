@@ -3,3 +3,5 @@
 gradle.properties
 gradle.properties
 /functions/
+*.hprof
+.DS_Store

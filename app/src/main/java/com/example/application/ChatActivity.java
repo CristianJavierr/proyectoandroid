@@ -16,6 +16,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.application.adapters.MessageAdapter;
 import com.example.application.models.Message;
+import com.example.application.utils.EncryptionHelper;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.DocumentSnapshot;
@@ -213,6 +214,8 @@ public class ChatActivity extends AppCompatActivity {
     }
 
     private void loadMessages() {
+        EncryptionHelper encryptionHelper = EncryptionHelper.getInstance();
+        
         messagesListener = db.collection("chats")
                 .document(chatId)
                 .collection("messages")
@@ -228,7 +231,20 @@ public class ChatActivity extends AppCompatActivity {
                         for (DocumentSnapshot doc : queryDocumentSnapshots.getDocuments()) {
                             Message message = new Message();
                             message.setMessageId(doc.getId());
-                            message.setText(doc.getString("text"));
+                            
+                            // DESCIFRADO E2E: Descifrar el mensaje antes de mostrarlo
+                            String encryptedText = doc.getString("text");
+                            String decryptedText = null;
+                            
+                            if (encryptedText != null) {
+                                decryptedText = encryptionHelper.decrypt(encryptedText, chatId);
+                                // Si el descifrado falla, mostrar el texto original (puede ser texto plano antiguo)
+                                if (decryptedText == null) {
+                                    decryptedText = encryptedText;
+                                }
+                            }
+                            
+                            message.setText(decryptedText);
                             message.setSenderId(doc.getString("senderId"));
                             message.setSenderName(doc.getString("senderName"));
                             
@@ -244,9 +260,6 @@ public class ChatActivity extends AppCompatActivity {
                             String type = doc.getString("type");
                             message.setType(type != null ? type : "text");
                             message.setImageUrl(doc.getString("imageUrl"));
-                            
-                            // Log para depuración
-                            android.util.Log.d("ChatActivity", "Mensaje cargado - Type: " + message.getType() + ", ImageUrl: " + message.getImageUrl());
                             
                             messages.add(message);
                         }
@@ -303,10 +316,10 @@ public class ChatActivity extends AppCompatActivity {
                         final int finalUnreadCount = unreadCount;
                         batch.commit()
                                 .addOnSuccessListener(aVoid -> {
-                                    android.util.Log.d("ChatActivity", "✅ " + finalUnreadCount + " mensajes marcados como leídos exitosamente");
+
                                 })
                                 .addOnFailureListener(e -> {
-                                    android.util.Log.e("ChatActivity", "❌ Error al marcar mensajes como leídos: " + e.getMessage(), e);
+
                                     Toast.makeText(this, "Error al marcar mensajes como leídos", Toast.LENGTH_SHORT).show();
                                 });
                     } else {
@@ -325,17 +338,27 @@ public class ChatActivity extends AppCompatActivity {
             return;
         }
 
-        // Crear mensaje
+        // CIFRADO E2E: Cifrar el mensaje antes de enviarlo
+        EncryptionHelper encryptionHelper = EncryptionHelper.getInstance();
+        String encryptedText = encryptionHelper.encrypt(messageText, chatId);
+        
+        // Si el cifrado falla, usar texto plano (fallback)
+        if (encryptedText == null) {
+            encryptedText = messageText;
+            android.util.Log.w("ChatActivity", "Cifrado falló, enviando en texto plano");
+        }
+
+        // Crear mensaje con texto cifrado
         Map<String, Object> message = new HashMap<>();
-        message.put("text", messageText);
+        message.put("text", encryptedText);  // Texto cifrado
         message.put("senderId", currentUserId);
         message.put("senderName", currentUserName != null ? currentUserName : "Usuario");
         message.put("timestamp", com.google.firebase.firestore.FieldValue.serverTimestamp());
         message.put("read", false);
-        message.put("type", "text");  // Agregar tipo de mensaje
-        message.put("imageUrl", null); // No hay imagen en mensajes de texto
+        message.put("type", "text");
+        message.put("imageUrl", null);
 
-        // Guardar mensaje en Firestore
+        // Guardar mensaje cifrado en Firestore
         db.collection("chats")
                 .document(chatId)
                 .collection("messages")

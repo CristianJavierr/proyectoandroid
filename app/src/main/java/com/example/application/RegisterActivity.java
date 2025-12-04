@@ -154,6 +154,12 @@ public class RegisterActivity extends AppCompatActivity {
             return;
         }
 
+        // hacer la validacion de seguridad de la contraseña
+        if (!password.matches("^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[@$!%*?&])[A-Za-z\\d@$!%*?&]{6,}$")) {
+            passwordEditText.setError("La contraseña debe contener al menos una letra mayúscula, una minúscula, un número y un carácter especial");
+            return;
+        }
+
         if (!password.equals(confirmPassword)) {
             confirmPasswordEditText.setError("Las contraseñas no coinciden");
             return;

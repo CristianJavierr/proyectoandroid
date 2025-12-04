@@ -19,6 +19,7 @@ import androidx.navigation.Navigation;
 import androidx.navigation.ui.AppBarConfiguration;
 import androidx.navigation.ui.NavigationUI;
 import com.example.application.databinding.ActivityMainBinding;
+import com.example.application.utils.EncryptionHelper;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.FirebaseFirestore;
@@ -41,6 +42,9 @@ public class MainActivity extends AppCompatActivity {
 
         // Inicializar Firebase Auth
         mAuth = FirebaseAuth.getInstance();
+
+        // Inicializar sistema de cifrado E2E
+        EncryptionHelper.getInstance().initialize(this);
 
         // Verificar si el usuario está autenticado
         FirebaseUser currentUser = mAuth.getCurrentUser();
@@ -158,7 +162,7 @@ public class MainActivity extends AppCompatActivity {
                                     .document(userId)
                                     .set(heartbeatData, com.google.firebase.firestore.SetOptions.merge())
                                     .addOnFailureListener(e2 -> 
-                                        Log.e("MainActivity", "❌ Error en heartbeat", e2));
+                                        Log.e("MainActivity", "Error en heartbeat", e2));
                         }
                     });
         }
@@ -195,7 +199,8 @@ public class MainActivity extends AppCompatActivity {
 
                     // Obtener el token
                     String token = task.getResult();
-                    Log.d("MainActivity", "FCM Token: " + token);
+                    
+                    //Log.d("MainActivity", "FCM Token: " + token);
                     
                     // Guardar el token en Firestore
                     saveFCMToken(token);

@@ -1,10 +1,26 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Reglas para usuarios
+    
+    // Reglas para usuarios - SEGURIDAD: Solo lectura de documento propio
     match /users/{userId} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null && request.auth.uid == userId;
+      // ✅ CORREGIDO: Solo el propietario puede leer su propio documento
+      // Esto previene enumeración de usuarios y extracción masiva de datos
+      allow read: if request.auth != null && request.auth.uid == userId;
+      
+      // ✅ Solo el propietario puede crear/eliminar su documento
+      allow create, delete: if request.auth != null && request.auth.uid == userId;
+      
+      // ✅ Permitir actualización específica de campos de estado online/fcmToken
+      // Esto es necesario para el sistema de presencia y notificaciones
+      allow update: if request.auth != null && 
+                      request.auth.uid == userId &&
+                      // Permitir actualizar solo campos seguros relacionados con estado
+                      (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['online', 'lastSeen']) ||
+                       request.resource.data.diff(resource.data).affectedKeys().hasOnly(['online', 'lastSeen', 'fcmToken']) ||
+                       request.resource.data.diff(resource.data).affectedKeys().hasOnly(['online', 'lastSeen', 'fcmToken', 'updatedAt']) ||
+                       request.resource.data.diff(resource.data).affectedKeys().hasOnly(['fcmToken']) ||
+                       request.resource.data.diff(resource.data).affectedKeys().hasOnly(['fcmToken', 'updatedAt']));
     }
     
     // Reglas para chats
